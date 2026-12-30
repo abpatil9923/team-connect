@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN">
+  <Properties>
+    <Property name="LOG_DIR">${env:LOG_DIR:-teamconnect/resources/logs}</Property>
+    <Property name="PATTERN">%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%t] %logger{36} - %msg%n</Property>
+  </Properties>
+  <Appenders>
+    <Console name="Console" target="SYSTEM_OUT">
+      <PatternLayout pattern="${PATTERN}"/>
+    </Console>
+
+    <RollingFile name="AppFile" fileName="${LOG_DIR}/teamconnect.log"
+                 filePattern="${LOG_DIR}/archive/%d{yyyy-MM-dd}/teamconnect-%i.log.gz">
+      <PatternLayout pattern="${PATTERN}"/>
+      <Policies>
+        <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+        <SizeBasedTriggeringPolicy size="50MB"/>
+      </Policies>
+      <DefaultRolloverStrategy max="50">
+        <Delete basePath="${LOG_DIR}/archive" maxDepth="2">
+          <IfFileName glob="*/teamconnect-*.log.gz"/>
+          <IfLastModified age="30d"/>
+        </Delete>
+      </DefaultRolloverStrategy>
+    </RollingFile>
+
+    <RollingFile name="ErrorFile" fileName="${LOG_DIR}/error.log"
+                 filePattern="${LOG_DIR}/archive/%d{yyyy-MM-dd}/error-%i.log.gz">
+      <ThresholdFilter level="ERROR" onMatch="ACCEPT" onMismatch="DENY"/>
+      <PatternLayout pattern="${PATTERN}"/>
+      <Policies>
+        <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+        <SizeBasedTriggeringPolicy size="50MB"/>
+      </Policies>
+      <DefaultRolloverStrategy max="50">
+        <Delete basePath="${LOG_DIR}/archive" maxDepth="2">
+          <IfFileName glob="*/error-*.log.gz"/>
+          <IfLastModified age="90d"/>
+        </Delete>
+      </DefaultRolloverStrategy>
+    </RollingFile>
+  </Appenders>
+  <Loggers>
+    <Logger name="com.company.teamconnect" level="INFO"/>
+    <Root level="INFO">
+      <AppenderRef ref="Console"/>
+      <AppenderRef ref="AppFile"/>
+      <AppenderRef ref="ErrorFile"/>
+    </Root>
+  </Loggers>
+</Configuration>

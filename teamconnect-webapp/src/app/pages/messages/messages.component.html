@@ -1,0 +1,938 @@
+<div
+  class="chat-shell"
+  (click)="dismissActionMenu($event)"
+  (keydown.escape)="closeActionMenu(true)"
+  [class.mobile-list]="mobileView() === 'list'"
+  [class.mobile-chat]="mobileView() === 'chat'"
+>
+  <aside class="app-rail settings-rail" aria-label="Main navigation">
+    <div class="rail-profile">
+      <span
+        class="rail-avatar profile-trigger"
+        [style.background]="avatarColor(currentEmployeeId)"
+        style="color: #fff"
+        role="button"
+        tabindex="0"
+        aria-label="Your profile"
+        (click)="openProfile(currentEmployeeId, $event)"
+        (keydown)="onProfileKeydown($event, currentEmployeeId)"
+        >{{ me()?.firstName?.[0] }}{{ me()?.lastName?.[0]
+        }}<i
+          [class]="'presence-dot ' + profileStatus()"
+          [attr.title]="profileStatusLabel()"
+          [attr.aria-label]="profileStatusLabel()"
+        >
+          @switch (profileStatus()) {
+            @case ("available") {
+              <svg lucideCheck [size]="10" aria-hidden="true"></svg>
+            }
+            @case ("away") {
+              <svg lucideClock3 [size]="9" aria-hidden="true"></svg>
+            }
+            @case ("appear-away") {
+              <svg lucideMoon [size]="9" aria-hidden="true"></svg>
+            }
+            @case ("out-of-office") {
+              <svg lucideBriefcaseBusiness [size]="9" aria-hidden="true"></svg>
+            }
+            @default {
+              <svg lucideCircleX [size]="9" aria-hidden="true"></svg>
+            }
+          }</i
+      ></span>
+    </div>
+    <nav class="rail-nav settings-nav">
+      @for (item of navItems; track item) {
+        <a
+          [routerLink]="item === 'Chats' ? '/chat' : null"
+          [class.active]="section() === item"
+          (click)="setSection(item)"
+          [attr.aria-label]="item"
+        >
+          @switch (item) {
+            @case ("Chats") {
+              <svg lucideMessagesSquare [size]="18" aria-hidden="true"></svg>
+            }
+            @case ("Groups") {
+              <svg lucideUsersRound [size]="18" aria-hidden="true"></svg>
+            }
+            @case ("People") {
+              <svg lucideContactRound [size]="18" aria-hidden="true"></svg>
+            }
+            @case ("Saved") {
+              <svg lucideBookmark [size]="18" aria-hidden="true"></svg>
+            }
+          }
+          <span>{{ item }}</span>
+        </a>
+      }
+    </nav>
+    <a
+      class="settings-gear"
+      routerLink="/settings"
+      aria-label="Settings"
+      title="Settings"
+      ><svg lucideSettings [size]="22" aria-hidden="true"></svg
+    ></a>
+  </aside>
+
+  <aside class="chat-sidebar" aria-label="Chats and people">
+    <header class="sidebar-heading">
+      <h2>{{ section() === "Chats" ? "Chats" : section() }}</h2>
+    </header>
+    <label class="search"
+      ><svg lucideSearch [size]="19" aria-hidden="true"></svg
+      ><input
+        [value]="filter()"
+        (input)="onFilterChanged($any($event.target).value)"
+        [placeholder]="
+          section() === 'People'
+            ? 'Search people by name'
+            : 'Search people or groups'
+        "
+    /></label>
+    @if (section() === "Chats") {
+      @if (pinnedConversations().length > 0) {
+        <h2 class="chat-section-title">
+          <button
+            class="accordion-toggle"
+            type="button"
+            (click)="toggleChatSection('pinned')"
+            [attr.aria-expanded]="chatSectionsExpanded().pinned"
+            aria-controls="pinned-conversations"
+          >
+            <span>Pinned</span
+            ><svg
+              lucideChevronDown
+              [size]="17"
+              [class.collapsed]="!chatSectionsExpanded().pinned"
+              aria-hidden="true"
+            ></svg>
+          </button>
+        </h2>
+        @if (chatSectionsExpanded().pinned) {
+          <div
+            class="conversation-list pinned-conversation-list"
+            id="pinned-conversations"
+            role="region"
+            aria-label="Pinned conversations"
+          >
+            @for (chat of pinnedConversations(); track chat.conversationId) {
+              <div
+                class="conversation-row"
+                [class.active]="
+                  active()?.conversationId === chat.conversationId
+                "
+              >
+                <button
+                  class="conversation-open"
+                  type="button"
+                  (click)="select(chat)"
+                >
+                  <span
+                    class="avatar profile-trigger"
+                    [style.background]="avatarColor(chat.employeeId)"
+                    style="color: #fff"
+                    role="button"
+                    tabindex="0"
+                    [attr.aria-label]="
+                      'View ' +
+                      chat.firstName +
+                      ' ' +
+                      chat.lastName +
+                      ' profile'
+                    "
+                    (click)="openProfile(chat.employeeId, $event)"
+                    (keydown)="onProfileKeydown($event, chat.employeeId)"
+                    >{{ chat.firstName[0] }}{{ chat.lastName[0]
+                    }}<i
+                      [class]="
+                        'presence-dot ' +
+                        availabilityClass(chat.availabilityStatus, chat.online)
+                      "
+                    ></i
+                  ></span>
+                  <span class="row-copy"
+                    ><strong>{{ chat.firstName }} {{ chat.lastName }}</strong
+                    ><small>{{
+                      chat.lastMessage?.content || "Start a conversation"
+                    }}</small></span
+                  >
+                  @if (chat.unreadCount > 0) {
+                    <span class="badge">{{ chat.unreadCount }}</span>
+                  }
+                </button>
+                <button
+                  class="menu-trigger conversation-menu-trigger"
+                  type="button"
+                  (click)="
+                    toggleActionMenu(
+                      'conversation',
+                      chat.conversationId,
+                      $event
+                    )
+                  "
+                  [attr.aria-expanded]="
+                    openActionMenu() === 'conversation-' + chat.conversationId
+                  "
+                  [attr.aria-controls]="
+                    'conversation-menu-' + chat.conversationId
+                  "
+                  aria-haspopup="menu"
+                  [attr.aria-label]="
+                    'Actions for conversation with ' +
+                    chat.firstName +
+                    ' ' +
+                    chat.lastName
+                  "
+                >
+                  <svg lucideEllipsis [size]="19" aria-hidden="true"></svg>
+                </button>
+                @if (
+                  openActionMenu() === "conversation-" + chat.conversationId
+                ) {
+                  <div
+                    class="action-menu conversation-action-menu"
+                    role="menu"
+                    [id]="'conversation-menu-' + chat.conversationId"
+                    [attr.aria-label]="
+                      'Conversation actions for ' + chat.firstName
+                    "
+                    (click)="$event.stopPropagation()"
+                    (keydown)="handleMenuKeydown($event)"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      (click)="
+                        toggleConversationPin(chat); closeActionMenu(true)
+                      "
+                    >
+                      <svg lucidePin [size]="16" aria-hidden="true"></svg>Unpin
+                      conversation
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      (click)="toggleSaved(chat); closeActionMenu(true)"
+                    >
+                      <svg lucideBookmark [size]="16" aria-hidden="true"></svg
+                      >{{
+                        chat.saved ? "Remove from Saved" : "Save conversation"
+                      }}
+                    </button>
+                    <button
+                      class="danger-menu-item"
+                      type="button"
+                      role="menuitem"
+                      (click)="deleteConversation(chat)"
+                    >
+                      <svg lucideTrash2 [size]="16" aria-hidden="true"></svg
+                      >Delete conversation
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      }
+      <h2 class="chat-section-title">
+        <button
+          class="accordion-toggle"
+          type="button"
+          (click)="toggleChatSection('direct')"
+          [attr.aria-expanded]="chatSectionsExpanded().direct"
+          aria-controls="direct-conversations"
+        >
+          <span>Direct messages</span
+          ><svg
+            lucideChevronDown
+            [size]="17"
+            [class.collapsed]="!chatSectionsExpanded().direct"
+            aria-hidden="true"
+          ></svg>
+        </button>
+      </h2>
+      @if (chatSectionsExpanded().direct) {
+        <div
+          class="conversation-list"
+          id="direct-conversations"
+          role="region"
+          aria-label="Direct messages"
+        >
+          @for (chat of unpinnedConversations(); track chat.conversationId) {
+            <div
+              class="conversation-row"
+              [class.active]="active()?.conversationId === chat.conversationId"
+            >
+              <button
+                class="conversation-open"
+                type="button"
+                (click)="select(chat)"
+              >
+                <span
+                  class="avatar profile-trigger"
+                  [style.background]="avatarColor(chat.employeeId)"
+                  style="color: #fff"
+                  role="button"
+                  tabindex="0"
+                  [attr.aria-label]="
+                    'View ' + chat.firstName + ' ' + chat.lastName + ' profile'
+                  "
+                  (click)="openProfile(chat.employeeId, $event)"
+                  (keydown)="onProfileKeydown($event, chat.employeeId)"
+                  >{{ (chat.firstName[0] || "") + (chat.lastName[0] || "")
+                  }}<i
+                    [class]="
+                      'presence-dot ' +
+                      availabilityClass(chat.availabilityStatus, chat.online)
+                    "
+                  ></i
+                ></span>
+                <span class="row-copy"
+                  ><strong>{{ chat.firstName }} {{ chat.lastName }}</strong
+                  ><small>{{
+                    chat.lastMessage?.content ||
+                      (chat.lastMessage?.attachments?.length
+                        ? "Attachment"
+                        : "Start a conversation")
+                  }}</small></span
+                >
+                @if (chat.unreadCount > 0) {
+                  <span class="badge">{{ chat.unreadCount }}</span>
+                }
+              </button>
+              <button
+                class="menu-trigger conversation-menu-trigger"
+                type="button"
+                (click)="
+                  toggleActionMenu('conversation', chat.conversationId, $event)
+                "
+                [attr.aria-expanded]="
+                  openActionMenu() === 'conversation-' + chat.conversationId
+                "
+                [attr.aria-controls]="
+                  'conversation-menu-' + chat.conversationId
+                "
+                aria-haspopup="menu"
+                [attr.aria-label]="
+                  'Actions for conversation with ' +
+                  chat.firstName +
+                  ' ' +
+                  chat.lastName
+                "
+              >
+                <svg lucideEllipsis [size]="19" aria-hidden="true"></svg>
+              </button>
+              @if (openActionMenu() === "conversation-" + chat.conversationId) {
+                <div
+                  class="action-menu conversation-action-menu"
+                  role="menu"
+                  [id]="'conversation-menu-' + chat.conversationId"
+                  [attr.aria-label]="
+                    'Conversation actions for ' + chat.firstName
+                  "
+                  (click)="$event.stopPropagation()"
+                  (keydown)="handleMenuKeydown($event)"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    (click)="toggleConversationPin(chat); closeActionMenu(true)"
+                  >
+                    <svg lucidePin [size]="16" aria-hidden="true"></svg
+                    >{{
+                      chat.pinned ? "Unpin conversation" : "Pin conversation"
+                    }}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    (click)="toggleSaved(chat); closeActionMenu(true)"
+                  >
+                    <svg lucideBookmark [size]="16" aria-hidden="true"></svg
+                    >{{
+                      chat.saved ? "Remove from Saved" : "Save conversation"
+                    }}
+                  </button>
+                  <button
+                    class="danger-menu-item"
+                    type="button"
+                    role="menuitem"
+                    (click)="deleteConversation(chat)"
+                  >
+                    <svg lucideTrash2 [size]="16" aria-hidden="true"></svg
+                    >Delete conversation
+                  </button>
+                </div>
+              }
+            </div>
+          } @empty {
+            <p class="empty">
+              No chats yet. Choose People to start a conversation.
+            </p>
+          }
+        </div>
+      }
+    } @else if (section() === "People") {
+      <div class="conversation-list people-list">
+        @if (peopleLoading()) {
+          <p class="empty" role="status">Loading people…</p>
+        } @else if (peopleError()) {
+          <p class="empty error" role="alert">{{ peopleError() }}</p>
+        } @else {
+          @for (person of people(); track person.employeeId) {
+            <button
+              class="conversation-row person-row"
+              (click)="openPerson(person)"
+              [attr.aria-label]="
+                'Start chat with ' + person.firstName + ' ' + person.lastName
+              "
+            >
+              <span
+                class="avatar profile-trigger"
+                [style.background]="avatarColor(person.employeeId)"
+                style="color: #fff"
+                role="button"
+                tabindex="0"
+                [attr.aria-label]="
+                  'View ' +
+                  person.firstName +
+                  ' ' +
+                  person.lastName +
+                  ' profile'
+                "
+                (click)="openProfile(person.employeeId, $event)"
+                (keydown)="onProfileKeydown($event, person.employeeId)"
+                >{{ (person.firstName[0] || "") + (person.lastName[0] || "")
+                }}<i
+                  [class]="
+                    'presence-dot ' +
+                    availabilityClass(person.availabilityStatus, person.online)
+                  "
+                ></i
+              ></span>
+              <span class="row-copy"
+                ><strong>{{ person.firstName }} {{ person.lastName }}</strong
+                ><small
+                  >{{ person.designation || "TeamConnect employee" }} ·
+                  {{
+                    availabilityLabel(person.availabilityStatus, person.online)
+                  }}</small
+                ></span
+              >
+              <svg
+                class="start-chat-icon"
+                lucideMessagesSquare
+                [size]="18"
+                aria-hidden="true"
+              ></svg>
+            </button>
+          } @empty {
+            <p class="empty">No people found. Try another name.</p>
+          }
+        }
+      </div>
+    } @else if (section() === "Saved") {
+      <div
+        class="conversation-list section-empty"
+        [class.has-saved]="conversations().length > 0"
+      >
+        @for (chat of conversations(); track chat.conversationId) {
+          <div
+            class="conversation-row"
+            [class.active]="active()?.conversationId === chat.conversationId"
+          >
+            <button
+              class="conversation-open"
+              type="button"
+              (click)="select(chat)"
+            >
+              <span
+                class="avatar profile-trigger"
+                [style.background]="avatarColor(chat.employeeId)"
+                style="color: #fff"
+                role="button"
+                tabindex="0"
+                [attr.aria-label]="
+                  'View ' + chat.firstName + ' ' + chat.lastName + ' profile'
+                "
+                (click)="openProfile(chat.employeeId, $event)"
+                (keydown)="onProfileKeydown($event, chat.employeeId)"
+                >{{ chat.firstName[0] }}{{ chat.lastName[0]
+                }}<i
+                  [class]="
+                    'presence-dot ' +
+                    availabilityClass(chat.availabilityStatus, chat.online)
+                  "
+                ></i></span
+              ><span class="row-copy"
+                ><strong>{{ chat.firstName }} {{ chat.lastName }}</strong
+                ><small
+                  >{{ chat.lastMessage?.content || "Saved conversation" }} ·
+                  {{
+                    availabilityLabel(chat.availabilityStatus, chat.online)
+                  }}</small
+                ></span
+              >
+              @if (chat.unreadCount > 0) {
+                <span class="badge">{{ chat.unreadCount }}</span>
+              }
+            </button>
+            <button
+              class="menu-trigger conversation-menu-trigger"
+              type="button"
+              (click)="
+                toggleActionMenu('conversation', chat.conversationId, $event)
+              "
+              [attr.aria-expanded]="
+                openActionMenu() === 'conversation-' + chat.conversationId
+              "
+              [attr.aria-controls]="'conversation-menu-' + chat.conversationId"
+              aria-haspopup="menu"
+              [attr.aria-label]="
+                'Actions for conversation with ' +
+                chat.firstName +
+                ' ' +
+                chat.lastName
+              "
+            >
+              <svg lucideEllipsis [size]="19" aria-hidden="true"></svg>
+            </button>
+            @if (openActionMenu() === "conversation-" + chat.conversationId) {
+              <div
+                class="action-menu conversation-action-menu"
+                role="menu"
+                [id]="'conversation-menu-' + chat.conversationId"
+                [attr.aria-label]="'Conversation actions for ' + chat.firstName"
+                (click)="$event.stopPropagation()"
+                (keydown)="handleMenuKeydown($event)"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  (click)="toggleConversationPin(chat); closeActionMenu(true)"
+                >
+                  <svg lucidePin [size]="16" aria-hidden="true"></svg
+                  >{{ chat.pinned ? "Unpin conversation" : "Pin conversation" }}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  (click)="toggleSaved(chat); closeActionMenu(true)"
+                >
+                  <svg lucideBookmark [size]="16" aria-hidden="true"></svg
+                  >Remove from Saved
+                </button>
+                <button
+                  class="danger-menu-item"
+                  type="button"
+                  role="menuitem"
+                  (click)="deleteConversation(chat)"
+                >
+                  <svg lucideTrash2 [size]="16" aria-hidden="true"></svg>Delete
+                  conversation
+                </button>
+              </div>
+            }
+          </div>
+        } @empty {
+          <div class="empty-icon">
+            <svg lucideBookmark [size]="24" aria-hidden="true"></svg>
+          </div>
+          <strong>No saved chats yet</strong>
+          <p>Save a conversation to find it here later.</p>
+        }
+      </div>
+    } @else {
+      <div class="conversation-list section-empty">
+        <div class="empty-icon">
+          <svg lucideUsersRound [size]="24" aria-hidden="true"></svg>
+        </div>
+        <strong>Group chats are coming soon</strong>
+        <p>Your team groups will appear here.</p>
+      </div>
+    }
+    @if (conversationError()) {
+      <p class="chat-error" role="alert">{{ conversationError() }}</p>
+    }
+    <footer>
+      <svg lucideUserRound [size]="18" aria-hidden="true"></svg
+      ><span>Signed in</span
+      ><span class="connection" [class.online]="ws.connected()">{{
+        ws.connected() ? "Live updates" : "Live updates reconnecting"
+      }}</span>
+    </footer>
+  </aside>
+
+  <main class="chat-main">
+    @if (active(); as chat) {
+      <header class="chat-head">
+        <button
+          class="mobile-back"
+          type="button"
+          aria-label="Back to chats"
+          (click)="mobileView.set('list')"
+        >
+          <svg lucideArrowLeft [size]="20" aria-hidden="true"></svg></button
+        ><span
+          class="avatar profile-trigger"
+          [style.background]="avatarColor(chat.employeeId)"
+          style="color: #fff"
+          role="button"
+          tabindex="0"
+          [attr.aria-label]="
+            'View ' + chat.firstName + ' ' + chat.lastName + ' profile'
+          "
+          (click)="openProfile(chat.employeeId, $event)"
+          (keydown)="onProfileKeydown($event, chat.employeeId)"
+          >{{ chat.firstName[0] }}{{ chat.lastName[0]
+          }}<i
+            [class]="
+              'presence-dot ' +
+              availabilityClass(chat.availabilityStatus, chat.online)
+            "
+          ></i
+        ></span>
+        <div>
+          <h1>{{ chat.firstName }} {{ chat.lastName }}</h1>
+          <p>
+            {{
+              typing()
+                ? "Typing…"
+                : availabilityLabel(chat.availabilityStatus, chat.online)
+            }}
+          </p>
+        </div>
+      </header>
+      @if (selectingMessages()) {
+        <div class="selection-toolbar">
+          <span>{{ selectedMessageIds().length }} selected</span>
+          <button
+            type="button"
+            [disabled]="selectedMessageIds().length === 0"
+            (click)="deleteSelectedMessages()"
+          >
+            <svg lucideTrash2 [size]="16" aria-hidden="true"></svg> Delete
+            selected
+          </button>
+          <button type="button" (click)="cancelMessageSelection()">
+            Cancel
+          </button>
+        </div>
+      }
+      @if (messageError()) {
+        <p class="chat-error message-error" role="alert">
+          {{ messageError() }}
+        </p>
+      }
+      @if (hasOlder()) {
+        <button class="load-older" type="button" (click)="loadOlder()">
+          Load earlier messages
+        </button>
+      }
+      @if (pinnedMessages().length > 0) {
+        <section class="pinned-strip" aria-label="Pinned messages">
+          <strong
+            ><svg lucidePin [size]="15" aria-hidden="true"></svg> Pinned</strong
+          >
+          @for (pin of pinnedMessages(); track pin.messageId) {
+            <button
+              class="pinned-item"
+              type="button"
+              (click)="jumpToMessage(pin.messageId)"
+              [title]="pin.message.content || 'Pinned attachment'"
+            >
+              {{
+                pin.message.content ||
+                  pin.message.attachments?.[0]?.originalFilename ||
+                  "Attachment"
+              }}
+            </button>
+          }
+        </section>
+      }
+      @if (loading() && messages().length === 0) {
+        <p class="history-loading" role="status">Loading messages…</p>
+      } @else if (messages().length === 0) {
+        <p class="history-loading">
+          No messages yet. Start the conversation below.
+        </p>
+      } @else {
+        <div class="message-list" #messageList>
+          @for (message of messages(); track trackMessage($index, message)) {
+            <article
+              class="message"
+              tabindex="0"
+              [class.mine]="message.senderId === currentEmployeeId"
+              [class.highlighted]="highlightedId() === message.messageId"
+              [attr.data-message-id]="message.messageId"
+            >
+              @if (!message.deleted) {
+                <button
+                  class="menu-trigger message-menu-trigger"
+                  type="button"
+                  (click)="
+                    toggleActionMenu('message', message.messageId, $event)
+                  "
+                  [attr.aria-expanded]="
+                    openActionMenu() === 'message-' + message.messageId
+                  "
+                  [attr.aria-controls]="'message-menu-' + message.messageId"
+                  aria-haspopup="menu"
+                  [attr.aria-label]="
+                    'Actions for message from ' + message.senderName
+                  "
+                >
+                  <svg lucideEllipsis [size]="18" aria-hidden="true"></svg>
+                </button>
+                @if (openActionMenu() === "message-" + message.messageId) {
+                  <div
+                    class="action-menu message-action-menu"
+                    role="menu"
+                    [id]="'message-menu-' + message.messageId"
+                    aria-label="Message actions"
+                    (click)="$event.stopPropagation()"
+                    (keydown)="handleMenuKeydown($event)"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      (click)="togglePin(message); closeActionMenu(true)"
+                    >
+                      <svg lucidePin [size]="16" aria-hidden="true"></svg
+                      >{{
+                        isPinned(message.messageId)
+                          ? "Unpin message"
+                          : "Pin message"
+                      }}
+                    </button>
+                    @if (message.senderId === currentEmployeeId) {
+                      <button
+                        type="button"
+                        role="menuitem"
+                        (click)="selectMessageForDeletion(message)"
+                      >
+                        <svg lucideCheck [size]="16" aria-hidden="true"></svg
+                        >{{
+                          selectedMessageIds().includes(message.messageId)
+                            ? "Remove from selection"
+                            : "Select for deletion"
+                        }}
+                      </button>
+                    }
+                  </div>
+                }
+              }
+              @if (
+                selectingMessages() &&
+                message.senderId === currentEmployeeId &&
+                !message.deleted
+              ) {
+                <input
+                  class="message-select"
+                  type="checkbox"
+                  [checked]="selectedMessageIds().includes(message.messageId)"
+                  (change)="toggleMessageSelection(message.messageId)"
+                  [attr.aria-label]="'Select message ' + message.messageId"
+                />
+              }
+              @if (message.senderId !== currentEmployeeId) {
+                <strong>{{ message.senderName }}</strong>
+              }
+              @if (message.deleted) {
+                <p class="deleted-message">This message was deleted.</p>
+              } @else {
+                <p>{{ message.content }}</p>
+                @for (
+                  attachment of message.attachments || [];
+                  track attachment.attachmentId
+                ) {
+                  <button
+                    class="message-attachment"
+                    type="button"
+                    (click)="downloadAttachment(attachment)"
+                  >
+                    <svg lucidePaperclip [size]="16" aria-hidden="true"></svg
+                    ><span
+                      >{{ attachment.originalFilename
+                      }}<small>{{ formatBytes(attachment.size) }}</small></span
+                    >
+                  </button>
+                }
+              }
+              <time>{{ message.createdAt | date: "shortTime" }}</time>
+            </article>
+          }
+        </div>
+      }
+      @if (oooPartnerId() !== null) {
+        <div class="ooo-banner" role="status">
+          <strong>{{ chat.firstName }} is out of office</strong>
+          @if (oooMessage()) {
+            <p>{{ oooMessage() }}</p>
+          }
+        </div>
+      }
+      <form class="composer" (ngSubmit)="sendMessage()">
+        <label
+          class="attach-button"
+          aria-label="Attach files"
+          title="Attach files"
+          ><svg lucidePaperclip [size]="20" aria-hidden="true"></svg
+          ><input
+            type="file"
+            multiple
+            (change)="
+              addFiles($any($event.target).files);
+              $any($event.target).value = ''
+            "
+        /></label>
+        <input
+          name="message"
+          maxlength="4000"
+          [ngModel]="draft()"
+          (ngModelChange)="onDraft($event)"
+          [placeholder]="'Message ' + chat.firstName"
+          autocomplete="off"
+        />
+        <button type="submit" aria-label="Send message">
+          <svg lucideSend [size]="20" aria-hidden="true"></svg>
+        </button>
+      </form>
+      @if (pendingFiles().length) {
+        <div class="pending-files">
+          @for (pending of pendingFiles(); track pending.file.name + $index) {
+            <div>
+              <span
+                >{{ pending.file.name }}
+                <small>{{
+                  pending.uploading
+                    ? "Uploading…"
+                    : pending.error || formatBytes(pending.file.size)
+                }}</small></span
+              ><button
+                type="button"
+                (click)="removeFile($index)"
+                aria-label="Remove attachment"
+              >
+                <svg lucideX [size]="16" aria-hidden="true"></svg>
+              </button>
+            </div>
+          }
+        </div>
+      }
+    } @else {
+      <section class="welcome">
+        <div class="welcome-icon">
+          <svg lucideMessagesSquare [size]="32" aria-hidden="true"></svg>
+        </div>
+        <h1>Welcome to TeamConnect</h1>
+        <p>
+          Choose Chats to open a conversation or People to find a teammate by
+          name.
+        </p>
+      </section>
+    }
+  </main>
+  @if (profileLoading() || profileError() || profileCard()) {
+    <section
+      class="profile-card"
+      role="dialog"
+      aria-label="Employee profile"
+      [style.top.px]="profilePosition().top"
+      [style.left.px]="profilePosition().left"
+      (click)="$event.stopPropagation()"
+    >
+      @if (profileLoading()) {
+        <p class="profile-loading" role="status">Loading profile…</p>
+      } @else if (profileError()) {
+        <p class="profile-loading profile-error" role="alert">
+          {{ profileError() }}
+        </p>
+      } @else {
+        @if (profileCard(); as profile) {
+          <button
+            class="profile-close"
+            type="button"
+            aria-label="Close profile"
+            (click)="closeProfile()"
+          >
+            <svg lucideX [size]="17" aria-hidden="true"></svg>
+          </button>
+          <div class="profile-card-top">
+            <span
+              class="profile-card-avatar"
+              [style.background]="avatarColor(profile.employeeId)"
+              style="color: #fff"
+              >{{ profile.firstName[0] }}{{ profile.lastName[0]
+              }}<i
+                class="profile-status-dot"
+                [class.is-online]="
+                  profile.online && profile.availabilityStatus !== 'OFFLINE'
+                "
+              ></i
+            ></span>
+            <div class="profile-identity">
+              <h2>{{ profile.firstName }} {{ profile.lastName }}</h2>
+              <p>{{ profile.designation || "TeamConnect employee" }}</p>
+              <span [class]="'profile-status ' + profileStatusClass(profile)">
+                @switch (profileStatusClass(profile)) {
+                  @case ("available") {
+                    <i class="profile-status-icon available"
+                      ><svg lucideCheck [size]="10" aria-hidden="true"></svg
+                    ></i>
+                  }
+                  @case ("away") {
+                    <i class="profile-status-icon away" aria-hidden="true"></i>
+                  }
+                  @case ("appear-away") {
+                    <i
+                      class="profile-status-icon appear-away"
+                      aria-hidden="true"
+                    ></i>
+                  }
+                  @case ("out-of-office") {
+                    <i class="profile-status-icon out-of-office"
+                      ><svg
+                        lucideBriefcaseBusiness
+                        [size]="10"
+                        aria-hidden="true"
+                      ></svg
+                    ></i>
+                  }
+                  @default {
+                    <i
+                      class="profile-status-icon offline"
+                      aria-hidden="true"
+                    ></i>
+                  }
+                }
+                {{ profileStatusText(profile) }}
+              </span>
+            </div>
+          </div>
+          @if (
+            profile.availabilityStatus === "OUT_OF_OFFICE" &&
+            profile.availabilityMessage?.trim()
+          ) {
+            <p class="ooo-note">{{ profile.availabilityMessage }}</p>
+          }
+          <dl class="profile-details">
+            <div>
+              <dt>Email</dt>
+              <dd>
+                <a [href]="'mailto:' + profile.email">{{ profile.email }}</a>
+              </dd>
+            </div>
+            <div>
+              <dt>Department</dt>
+              <dd>{{ profile.departmentName || "Not specified" }}</dd>
+            </div>
+          </dl>
+        }
+      }
+    </section>
+  }
+</div>

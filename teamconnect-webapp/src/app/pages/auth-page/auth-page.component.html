@@ -1,0 +1,33 @@
+<div class="split">
+  <aside class="hero">
+    <strong class="brand">TeamConnect</strong>
+    <h2>{{ copy()[0] }}</h2>
+    <p>{{ copy()[3] }}</p>
+    <i class="blob a"></i><i class="blob b"></i>
+  </aside>
+  <main>
+    <section class="card">
+      <h1>{{ copy()[1] }}</h1>
+      @if (done()) {
+        <p class="note" role="status">{{ done() }}</p>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          @for (f of fields(); track f) {
+            <label [class.check]="f === 'policyChecked'">{{ meta[f].label }}
+              <input [type]="meta[f].type" [formControlName]="f">
+              @if (form.get(f)?.touched && form.get(f)?.invalid) { <small>{{ validationMessage(f) }}</small> }
+            </label>
+          }
+          @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+          <button class="btn" [disabled]="busy()">{{ busy() ? 'Please wait…' : copy()[2] }}</button>
+        </form>
+      }
+      <nav>
+        @if (mode() === 'login') {
+          <a routerLink="/forgot-password">Forgot password?</a>
+          <a routerLink="/register">Create an account</a>
+        } @else { <a routerLink="/login">Back to log in</a> }
+      </nav>
+    </section>
+  </main>
+</div>

@@ -1,0 +1,210 @@
+<div class="settings-shell">
+  <aside class="settings-rail" aria-label="Main navigation">
+    <div class="rail-profile">
+      <span class="rail-avatar"
+        ><svg lucideContactRound [size]="23" aria-hidden="true"></svg
+        ><i [class]="'presence-dot ' + presence.status()"></i
+      ></span>
+    </div>
+    <nav class="settings-nav">
+      @for (item of navItems; track item) {
+        <a
+          routerLink="/chat"
+          [queryParams]="{ section: item }"
+          [attr.aria-label]="item"
+        >
+          @switch (item) {
+            @case ("Chats") {
+              <svg lucideMessagesSquare [size]="18" aria-hidden="true"></svg>
+            }
+            @case ("Groups") {
+              <svg lucideUsersRound [size]="18" aria-hidden="true"></svg>
+            }
+            @case ("People") {
+              <svg lucideContactRound [size]="18" aria-hidden="true"></svg>
+            }
+            @case ("Saved") {
+              <svg lucideBookmark [size]="18" aria-hidden="true"></svg>
+            }
+          }
+          <span>{{ item }}</span>
+        </a>
+      }
+    </nav>
+    <a
+      class="settings-gear selected"
+      routerLink="/settings"
+      aria-label="Settings"
+      ><svg lucideSettings [size]="22" aria-hidden="true"></svg
+    ></a>
+  </aside>
+
+  <main class="settings-main">
+    <h1>Settings</h1>
+    <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+      <button
+        role="tab"
+        [attr.aria-selected]="tab() === 'General'"
+        [class.selected]="tab() === 'General'"
+        (click)="tab.set('General'); savedMessage.set('')"
+      >
+        General
+      </button>
+      <button
+        role="tab"
+        [attr.aria-selected]="tab() === 'Profile'"
+        [class.selected]="tab() === 'Profile'"
+        (click)="tab.set('Profile'); savedMessage.set('')"
+      >
+        Profile
+      </button>
+    </div>
+
+    @if (tab() === "General") {
+      <section class="general-layout">
+        <div class="preference-column">
+          <fieldset class="status-options">
+            <legend>Status</legend>
+            @for (option of statusOptions; track option.value) {
+              <label class="radio-row"
+                ><input
+                  type="radio"
+                  name="presence"
+                  [value]="option.value"
+                  [checked]="presence.status() === option.value"
+                  (change)="chooseStatus(option.value)"
+                /><span>{{ option.label }}</span></label
+              >
+            }
+          </fieldset>
+          <fieldset class="privacy-options">
+            <legend>Privacy and alerts</legend>
+            <label class="check-row"
+              ><input
+                type="checkbox"
+                [checked]="messageNotifications()"
+                (change)="messageNotifications.set($any($event.target).checked)"
+              /><span>Message notifications</span></label
+            >
+          </fieldset>
+
+          <button class="logout-link" type="button" (click)="session.end()">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <path d="m16 17 5-5-5-5M21 12H9" />
+            </svg>
+            Log out
+          </button>
+        </div>
+
+        <section class="office-card">
+          <h2>Out of office</h2>
+          <label class="check-row office-toggle"
+            ><input
+              type="checkbox"
+              [checked]="replyEnabled()"
+              (change)="toggleAutomaticReply($any($event.target).checked)"
+            /><span>Turn on automatic reply</span></label
+          >
+          <div class="date-row">
+            <label
+              >From<input
+                type="date"
+                [(ngModel)]="replyFrom"
+                [disabled]="!replyEnabled()"
+            /></label>
+            <label
+              >To<input
+                type="date"
+                [(ngModel)]="replyTo"
+                [disabled]="!replyEnabled()"
+            /></label>
+          </div>
+          <label class="reply-label"
+            >Message<textarea
+              [(ngModel)]="replyMessage"
+              [attr.maxlength]="maxReplyLength"
+              [disabled]="!replyEnabled()"
+              placeholder="Tell people when you’ll be back"
+            ></textarea>
+            <small>{{ replyMessage.length }}/{{ maxReplyLength }}</small>
+          </label>
+          <button class="primary-button" (click)="saveGeneral()">Save</button>
+        </section>
+      </section>
+    } @else {
+      <section class="profile-card">
+        @if (peopleLoading()) {
+          <p role="status">Loading profile…</p>
+        } @else if (peopleError()) {
+          <p role="alert">{{ peopleError() }}</p>
+          <button type="button" (click)="loadPeople()">Retry</button>
+        } @else {
+          @if (me(); as person) {
+            <div class="profile-upload-row">
+              <div class="profile-photo">
+                @if (profileImage() || person.profileImageUrl; as image) {
+                  <img [src]="image" alt="Profile preview" />
+                } @else {
+                  <span
+                    >{{ person.firstName.charAt(0)
+                    }}{{ person.lastName.charAt(0) }}</span
+                  >
+                }
+              </div>
+              <label class="upload-button"
+                >Upload image<input
+                  type="file"
+                  accept="image/*"
+                  (change)="onImageSelected($event)"
+              /></label>
+            </div>
+            <form class="profile-form" (ngSubmit)="saveProfile()">
+              <label
+                >First name<input
+                  type="text"
+                  [value]="person.firstName"
+                  readonly
+              /></label>
+              <label
+                >Last name<input type="text" [value]="person.lastName" readonly
+              /></label>
+              <label
+                >Employee ID<input
+                  type="text"
+                  [value]="person.employeeId"
+                  readonly
+              /></label>
+              <label
+                >Designation<input
+                  type="text"
+                  [value]="person.designation || 'Not specified'"
+                  readonly
+              /></label>
+              <label
+                >Availability<input
+                  type="text"
+                  [value]="presence.status()"
+                  readonly
+              /></label>
+              <button class="primary-button" type="submit">Save</button>
+            </form>
+          } @else {
+            <p>Profile not found.</p>
+          }
+        }
+      </section>
+    }
+    @if (savedMessage()) {
+      <p class="save-message" role="status">{{ savedMessage() }}</p>
+    }
+  </main>
+</div>
