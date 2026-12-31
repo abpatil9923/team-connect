@@ -30,3 +30,75 @@
   outline: 2px solid #b42336;
   outline-offset: 2px;
 } /* Settings styles are shared from styles.css. */
+
+.profile-img {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 20%;
+}
+
+.avatar-box {
+  position: relative;
+  width: 160px;
+  height: 160px;
+  border-radius: 20%;
+  overflow: hidden;
+}
+.profile-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.initials {
+  display: grid;
+  place-items: center;
+  background: #e5e7eb;
+  font-size: 40px;
+}
+.avatar-actions {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: center;
+  gap: 36px;
+  padding: 8px 0 12px;
+  background: rgb(0 0 0 / 60%);
+}
+
+.avatar-actions :hover {
+  color: rgb(139, 138, 138);
+}
+
+.avatar-actions label,
+.avatar-actions button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.avatar-actions input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.avatar-actions label:focus-within {
+  text-decoration: underline;
+}
+.photo-viewer {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.photo-viewer img {
+  display: block;
+  max-width: 90vw;
+  max-height: 85vh;
+}
+.photo-viewer::backdrop {
+  background: rgb(0 0 0 / 80%);
+}

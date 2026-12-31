@@ -8,7 +8,7 @@
   <aside class="app-rail settings-rail" aria-label="Main navigation">
     <div class="rail-profile">
       <span
-        class="rail-avatar profile-trigger"
+        class="rail-avatar profile-trigger #rail"
         [style.background]="avatarColor(currentEmployeeId)"
         style="color: #fff"
         role="button"
@@ -16,8 +16,11 @@
         aria-label="Your profile"
         (click)="openProfile(currentEmployeeId, $event)"
         (keydown)="onProfileKeydown($event, currentEmployeeId)"
-        >{{ me()?.firstName?.[0] }}{{ me()?.lastName?.[0]
-        }}<i
+        >{{ me()?.firstName?.[0] }}{{ me()?.lastName?.[0] }}
+        @if (me()?.profileImageUrl; as photo) {
+          <img class="avatar-photo" [appAuthSrc]="photo" alt="" />
+        }
+        <i
           [class]="'presence-dot ' + profileStatus()"
           [attr.title]="profileStatusLabel()"
           [attr.aria-label]="profileStatusLabel()"
@@ -144,8 +147,11 @@
                     "
                     (click)="openProfile(chat.employeeId, $event)"
                     (keydown)="onProfileKeydown($event, chat.employeeId)"
-                    >{{ chat.firstName[0] }}{{ chat.lastName[0]
-                    }}<i
+                    >{{ chat.firstName[0] }}{{ chat.lastName[0] }}
+                    @if (photoUrls()[chat.employeeId]; as photo) {
+                      <img class="avatar-photo" [appAuthSrc]="photo" alt="" />
+                    }
+                    <i
                       [class]="
                         'presence-dot ' +
                         availabilityClass(chat.availabilityStatus, chat.online)
@@ -282,8 +288,11 @@
                   "
                   (click)="openProfile(chat.employeeId, $event)"
                   (keydown)="onProfileKeydown($event, chat.employeeId)"
-                  >{{ (chat.firstName[0] || "") + (chat.lastName[0] || "")
-                  }}<i
+                  >{{ (chat.firstName[0] || "") + (chat.lastName[0] || "") }}
+                  @if (photoUrls()[chat.employeeId]; as photo) {
+                    <img class="avatar-photo" [appAuthSrc]="photo" alt="" />
+                  }
+                  <i
                     [class]="
                       'presence-dot ' +
                       availabilityClass(chat.availabilityStatus, chat.online)
@@ -405,8 +414,11 @@
                 "
                 (click)="openProfile(person.employeeId, $event)"
                 (keydown)="onProfileKeydown($event, person.employeeId)"
-                >{{ (person.firstName[0] || "") + (person.lastName[0] || "")
-                }}<i
+                >{{ (person.firstName[0] || "") + (person.lastName[0] || "") }}
+                @if (photoUrls()[person.employeeId]; as photo) {
+                  <img class="avatar-photo" [appAuthSrc]="photo" alt="" />
+                }
+                <i
                   [class]="
                     'presence-dot ' +
                     availabilityClass(person.availabilityStatus, person.online)
@@ -460,8 +472,11 @@
                 "
                 (click)="openProfile(chat.employeeId, $event)"
                 (keydown)="onProfileKeydown($event, chat.employeeId)"
-                >{{ chat.firstName[0] }}{{ chat.lastName[0]
-                }}<i
+                >{{ chat.firstName[0] }}{{ chat.lastName[0] }}
+                @if (photoUrls()[chat.employeeId]; as photo) {
+                  <img class="avatar-photo" [appAuthSrc]="photo" alt="" />
+                }
+                <i
                   [class]="
                     'presence-dot ' +
                     availabilityClass(chat.availabilityStatus, chat.online)
@@ -587,8 +602,11 @@
           "
           (click)="openProfile(chat.employeeId, $event)"
           (keydown)="onProfileKeydown($event, chat.employeeId)"
-          >{{ chat.firstName[0] }}{{ chat.lastName[0]
-          }}<i
+          >{{ chat.firstName[0] }}{{ chat.lastName[0] }}
+          @if (photoUrls()[chat.employeeId]; as photo) {
+            <img class="avatar-photo" [appAuthSrc]="photo" alt="" />
+          }
+          <i
             [class]="
               'presence-dot ' +
               availabilityClass(chat.availabilityStatus, chat.online)
@@ -866,8 +884,11 @@
               class="profile-card-avatar"
               [style.background]="avatarColor(profile.employeeId)"
               style="color: #fff"
-              >{{ profile.firstName[0] }}{{ profile.lastName[0]
-              }}<i
+              >{{ profile.firstName[0] }}{{ profile.lastName[0] }}
+              @if (profile.profileImageUrl; as photo) {
+                <img class="avatar-photo" [appAuthSrc]="photo" alt="" />
+              }
+              <i
                 class="profile-status-dot"
                 [class.is-online]="
                   profile.online && profile.availabilityStatus !== 'OFFLINE'

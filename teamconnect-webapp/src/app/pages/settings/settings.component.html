@@ -150,52 +150,71 @@
         } @else {
           @if (me(); as person) {
             <div class="profile-upload-row">
-              <div class="profile-photo">
-                @if (profileImage() || person.profileImageUrl; as image) {
-                  <img [src]="image" alt="Profile preview" />
+              <div class="avatar-box" #box>
+                @if (profileImage()) {
+                  <img
+                    class="profile-img"
+                    [src]="profileImage()"
+                    alt="Profile preview"
+                  />
+                } @else if (person.profileImageUrl) {
+                  <img
+                    class="profile-img"
+                    [appAuthSrc]="person.profileImageUrl"
+                    alt="Profile photo"
+                  />
                 } @else {
-                  <span
+                  <span class="profile-img initials"
                     >{{ person.firstName.charAt(0)
                     }}{{ person.lastName.charAt(0) }}</span
                   >
                 }
+
+                <div class="avatar-actions">
+                  <label>
+                    Upload
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg"
+                      (change)="onImageSelected($event)"
+                    />
+                  </label>
+                  @if (profileImage() || person.profileImageUrl) {
+                    <button type="button" (click)="openPhoto(box, big, viewer)">
+                      View
+                    </button>
+                  }
+                </div>
               </div>
-              <label class="upload-button"
-                >Upload image<input
-                  type="file"
-                  accept="image/*"
-                  (change)="onImageSelected($event)"
-              /></label>
+
+              <dialog class="photo-viewer" #viewer (click)="viewer.close()">
+                <img #big alt="Profile photo, large view" />
+              </dialog>
             </div>
             <form class="profile-form" (ngSubmit)="saveProfile()">
-              <label
-                >First name<input
-                  type="text"
-                  [value]="person.firstName"
-                  readonly
-              /></label>
-              <label
-                >Last name<input type="text" [value]="person.lastName" readonly
-              /></label>
-              <label
-                >Employee ID<input
-                  type="text"
-                  [value]="person.employeeId"
-                  readonly
-              /></label>
-              <label
-                >Designation<input
-                  type="text"
-                  [value]="person.designation || 'Not specified'"
-                  readonly
-              /></label>
+              @for (field of profileFields; track field.key) {
+                <label
+                  >{{ field.label
+                  }}<input
+                    type="text"
+                    [name]="field.key"
+                    [(ngModel)]="draft[field.key]"
+                    [readonly]="!editableFields.includes(field.key)"
+                /></label>
+              }
               <label
                 >Availability<input
                   type="text"
                   [value]="presence.status()"
                   readonly
               /></label>
-              <button class="primary-button" type="submit">Save</button>
+              <button
+                class="primary-button"
+                type="submit"
+                [disabled]="saving()"
+              >
+                Save
+              </button>
             </form>
           } @else {
             <p>Profile not found.</p>

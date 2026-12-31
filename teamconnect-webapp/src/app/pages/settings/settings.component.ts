@@ -8,6 +8,7 @@ import {
   LucideSettings,
   LucideUsersRound,
 } from '@lucide/angular';
+import { environment } from '../../../environments/environment';
 import {
   PresenceService,
   PresenceStatus,
@@ -18,6 +19,8 @@ import {
   EmployeeProfile,
 } from '../../features/direct-chat/direct-chat.service';
 
+import { AuthSrcDirective } from '../../shared/auth-src.directive';
+
 @Component({
   selector: 'app-settings',
   standalone: true,
@@ -25,6 +28,7 @@ import {
     FormsModule,
     RouterLink,
     LucideBookmark,
+    AuthSrcDirective,
     LucideContactRound,
     LucideMessagesSquare,
     LucideSettings,
@@ -46,9 +50,16 @@ export class SettingsComponent {
     { value: 'offline', label: 'Offline' },
     { value: 'out-of-office', label: 'Out of office' },
   ];
+  readonly profileFields = [
+    { key: 'firstName', label: 'First name' },
+    { key: 'lastName', label: 'Last name' },
+    { key: 'employeeId', label: 'Employee ID' },
+    { key: 'designation', label: 'Designation' },
+  ] as const;
+  // Empty for now. Later, for example: ['designation']
+  readonly editableFields: string[] = [];
 
   tab = signal<'General' | 'Profile'>('General');
-  showLastSeen = signal(true);
   messageNotifications = signal(true);
   automaticReply = signal(false);
   replyFrom = '2026-12-24';
@@ -61,6 +72,9 @@ export class SettingsComponent {
   me = signal<EmployeeProfile | null>(null);
   peopleLoading = signal(false);
   peopleError = signal('');
+  saving = signal(false);
+  draft: Record<string, string> = {};
+  selectedFile: File | null = null;
 
   readonly currentEmployeeId = this.employeeIdFromToken();
 
@@ -78,7 +92,11 @@ export class SettingsComponent {
     this.peopleError.set('');
     this.api.employeeProfile(this.currentEmployeeId).subscribe({
       next: (profile) => {
-        this.me.set(profile);
+        this.applyProfile(profile);
+        // Don't overwrite anything already typed.
+        if (!this.replyMessage) {
+          this.replyMessage = profile.availabilityMessage ?? '';
+        }
         this.peopleLoading.set(false);
       },
       error: () => {
@@ -93,8 +111,7 @@ export class SettingsComponent {
   }
 
   chooseStatus(status: PresenceStatus) {
-    const isOutOfOffice = status === 'out-of-office';
-    this.automaticReply.set(isOutOfOffice);
+    this.automaticReply.set(status === 'out-of-office');
     this.updateAvailability(status, 'Availability updated.');
   }
 
@@ -124,13 +141,49 @@ export class SettingsComponent {
   }
 
   onImageSelected(event: Event) {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) this.profileImage.set(URL.createObjectURL(file));
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      this.savedMessage.set('Image must be 2 MB or smaller.');
+      return;
+    }
+    this.selectedFile = file;
+    this.profileImage.set(URL.createObjectURL(file));
   }
 
   saveProfile() {
-    this.savedMessage.set(
-      'Profile changes are ready to connect to the profile update endpoint.',
+    if (!this.selectedFile && !this.editableFields.length) {
+      this.savedMessage.set('No changes to save.');
+      return;
+    }
+    const changes = Object.fromEntries(
+      this.editableFields.map((key) => [key, this.draft[key]]),
+    );
+
+    this.saving.set(true);
+    this.api
+      .updateEmployeeProfile(this.currentEmployeeId, changes, this.selectedFile)
+      .subscribe({
+        next: (profile) => {
+          this.applyProfile(profile);
+          this.selectedFile = null;
+          this.profileImage.set('');
+          this.saving.set(false);
+          this.savedMessage.set('Profile saved.');
+        },
+        error: () => {
+          this.saving.set(false);
+          this.savedMessage.set('Could not save your profile.');
+        },
+      });
+  }
+
+  private applyProfile(profile: EmployeeProfile) {
+    this.me.set(profile);
+    this.draft = Object.fromEntries(
+      this.profileFields.map((f) => [f.key, String(profile[f.key] ?? '')]),
     );
   }
 
@@ -160,5 +213,16 @@ export class SettingsComponent {
     } catch {
       return 0;
     }
+  }
+
+  openPhoto(
+    box: HTMLElement,
+    big: HTMLImageElement,
+    viewer: HTMLDialogElement,
+  ) {
+    const src = box.querySelector('img')?.getAttribute('src');
+    if (!src) return;
+    big.src = src;
+    viewer.showModal();
   }
 }

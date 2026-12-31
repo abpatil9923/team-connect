@@ -1195,3 +1195,25 @@
     width: calc(100% - 24px);
   }
 }
+
+.rail-avatar,
+.avatar,
+.profile-card-avatar {
+  position: relative;
+}
+.avatar-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.avatar-photo:not([src]) {
+  display: none;
+}
+.rail-avatar > i,
+.avatar > i,
+.profile-card-avatar > i {
+  z-index: 1;
+}

@@ -41,6 +41,7 @@ export interface EmployeeProfile {
   profileImageUrl: string | null;
   online: boolean;
   availabilityStatus: string;
+  availabilityMessage: string | null;
   lastSeenAt: string | null;
 }
 export interface PinnedMessage {
@@ -93,6 +94,22 @@ export class DirectChatService {
   employeeProfile(employeeId: number) {
     return this.http.get<EmployeeProfile>(
       `${this.api}/employees/${employeeId}`,
+    );
+  }
+  updateEmployeeProfile(
+    employeeId: number,
+    changes: Record<string, string>,
+    file: File | null,
+  ) {
+    const body = new FormData();
+    body.append(
+      'data',
+      new Blob([JSON.stringify(changes)], { type: 'application/json' }),
+    );
+    if (file) body.append('file', file);
+    return this.http.put<EmployeeProfile>(
+      `${this.api}/employees/${employeeId}`,
+      body,
     );
   }
   conversation(id: number) {

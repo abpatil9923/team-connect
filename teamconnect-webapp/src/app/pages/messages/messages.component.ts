@@ -51,7 +51,7 @@ import {
 } from '../../features/direct-chat/direct-chat.service';
 import { ChatMessage } from '../../features/messages/message.model';
 import { presenceClass, presenceLabel } from '../../presence/presence-status';
-
+import { AuthSrcDirective } from '../../shared/auth-src.directive';
 type ProfileWithMessage = EmployeeProfile & {
   availabilityMessage?: string | null;
 };
@@ -83,6 +83,7 @@ type ProfileWithMessage = EmployeeProfile & {
     LucideSettings,
     LucideUserRound,
     LucideUsersRound,
+    AuthSrcDirective,
   ],
   templateUrl: './messages.component.html',
   styleUrl: './messages.component.css',
@@ -187,6 +188,23 @@ export class MessagesComponent implements OnDestroy {
   unpinnedConversations = computed(() =>
     this.filtered().filter((chat) => !chat.pinned),
   );
+
+  // Profile photo URL per employee, loaded once
+  photoUrls = signal<Record<number, string | null | undefined>>({});
+  private requestedPhotos = new Set<number>();
+
+  private loadPhoto(employeeId: number) {
+    if (this.requestedPhotos.has(employeeId)) return;
+    this.requestedPhotos.add(employeeId);
+    this.api.employeeProfile(employeeId).subscribe({
+      next: (profile) =>
+        this.photoUrls.update((map) => ({
+          ...map,
+          [employeeId]: profile.profileImageUrl,
+        })),
+      error: () => this.requestedPhotos.delete(employeeId),
+    });
+  }
 
   avatarColor(id: number) {
     const colors = [
@@ -483,6 +501,14 @@ export class MessagesComponent implements OnDestroy {
         this.oooMessage.set('');
         if (id !== null) this.loadOooMessage(id);
       });
+    });
+    effect(() => {
+      const active = this.active();
+      const ids = [...this.conversations(), ...this.people()].map(
+        (row) => row.employeeId,
+      );
+      if (active) ids.push(active.employeeId);
+      untracked(() => ids.forEach((id) => this.loadPhoto(id)));
     });
   }
   private employeeIdFromToken() {
